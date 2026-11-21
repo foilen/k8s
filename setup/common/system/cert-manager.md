@@ -3,12 +3,14 @@
 The cert manager is used to get certificates from Let's Encrypt.
 
 Some documentation:
+
 - https://cert-manager.io/docs/tutorials/acme/dns-validation/
 - https://cert-manager.io/docs/tutorials/acme/http-validation/
 
 # Install
 
 Check the latest version:
+
 - Go on https://github.com/cert-manager/cert-manager/tags
 - Check the latest tags
 
@@ -22,6 +24,27 @@ wget -O deployment/system/cert-manager.yaml https://github.com/cert-manager/cert
 
 k8s_apply_and_add.sh deployment/system/cert-manager.yaml
 ```
+
+# Enable the gateway-shim (required for Gateway API certificates)
+
+The Gateway annotation `cert-manager.io/cluster-issuer` only works if the `gateway-shim` controller is
+enabled. In v1.19.1 it is OFF unless both flags are set on the controller. Add to the
+`cert-manager-controller` container args in `deployment/system/cert-manager.yaml`:
+
+```yaml
+- --enable-gateway-api
+- --feature-gates=ExperimentalGatewayAPISupport=true
+```
+
+```
+k8s_apply_and_add.sh deployment/system/cert-manager.yaml
+kubectl -n cert-manager rollout restart deployment/cert-manager
+```
+
+Order matters: install the Gateway API CRDs first (see `system/gateway-api.md` in your provider
+folder), otherwise cert-manager crash-loops with "the Gateway API CRDs do not seem to be present,
+but ExperimentalGatewayAPISupport is set to true". Check the logs: `gateway-shim` must appear under
+"enabled controllers".
 
 # Setup for DNS via Digital Ocean
 
@@ -70,11 +93,29 @@ k8s_apply_and_add.sh deployment/system/cert-letsencrypt.yaml
 k8s_apply_and_add.sh secrets/cert-manager_lets-encrypt-do-dns.yaml
 ```
 
-Then, on any `Ingress`, you can add the annotation:
+DNS-01 with the DigitalOcean provider only works for zones managed by the DigitalOcean account that
+owns the token. For zones hosted elsewhere, use HTTP-01 via the gateway-shim instead:
+
+```yaml
+    solvers:
+    - selector: {}
+      http01:
+        gatewayHTTPRoute:
+          parentRefs:
+          - group: gateway.networking.k8s.io
+            kind: Gateway
+            name: main
+            namespace: envoy-gateway-system
+```
+
+Then, on the `Gateway`, add the annotation:
 
 ```
 cert-manager.io/cluster-issuer: letsencrypt-digitalocean-dns-issuer
 ```
+
+cert-manager then creates one `Certificate` per HTTPS listener in the Gateway's namespace (secret
+`cert-<host>`).
 
 # Update version
 
