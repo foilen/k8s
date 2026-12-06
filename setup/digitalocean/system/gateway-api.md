@@ -10,7 +10,7 @@ On DigitalOcean, the Envoy proxy Service is a DO LoadBalancer (see `deployment/s
 # Prerequisite: cert-manager gateway-shim
 
 cert-manager creates one `Certificate` per HTTPS listener of the Gateway (secrets `cert-<host>` in
-`envoy-gateway-system`) only if its `gateway-shim` controller is enabled. In cert-manager v1.19.1 it is
+`envoy-gateway-system`) only if its `gateway-shim` controller is enabled. In cert-manager v1.21.3 it is
 OFF unless both flags are set on the controller. Add to `deployment/system/cert-manager.yaml`
 (container `cert-manager-controller` args):
 

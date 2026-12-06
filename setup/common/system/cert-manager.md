@@ -19,7 +19,7 @@ CLUSTER_NAME=my-cluster
 
 ./use.sh $CLUSTER_NAME
 
-VERSION=v1.19.1
+VERSION=v1.21.3
 wget -O deployment/system/cert-manager.yaml https://github.com/cert-manager/cert-manager/releases/download/$VERSION/cert-manager.yaml
 
 k8s_apply_and_add.sh deployment/system/cert-manager.yaml
@@ -28,7 +28,7 @@ k8s_apply_and_add.sh deployment/system/cert-manager.yaml
 # Enable the gateway-shim (required for Gateway API certificates)
 
 The Gateway annotation `cert-manager.io/cluster-issuer` only works if the `gateway-shim` controller is
-enabled. In v1.19.1 it is OFF unless both flags are set on the controller. Add to the
+enabled. In v1.21.3 it is OFF unless both flags are set on the controller. Add to the
 `cert-manager-controller` container args in `deployment/system/cert-manager.yaml`:
 
 ```yaml
